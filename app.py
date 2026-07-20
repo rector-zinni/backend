@@ -38,11 +38,10 @@ def send_email():
         msg.set_content(data.get("html", ""), subtype="html")
         # Send via SMTP
         smtp_server = 'smtp.gmail.com'
-        smtp_port = 587
+        smtp_port = 465
         smtp_user = 'lauramikemiller@gmail.com'
         smtp_pass = 'oexosfoomguniyls'
-        with smtplib.SMTP(smtp_server, smtp_port) as server:
-            server.starttls()
+        with smtplib.SMTP_SSL(smtp_server, smtp_port, timeout=10) as server:
             if smtp_user and smtp_pass:
                 server.login(smtp_user, smtp_pass)
             server.send_message(msg)
