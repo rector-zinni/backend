@@ -1,19 +1,18 @@
 import os
 from flask_cors import CORS
 from flask import Flask, request, jsonify
-import resend
+
 from dotenv import load_dotenv
+import smtplib
+from email.message import EmailMessage
+load_dotenv()  # Load SMTP configuration from .env
 
-load_dotenv()  # Load RESEND_API_KEY from .env
 
-# Configure Resend SDK globally
-resend.api_key = os.getenv("RESEND_API_KEY")
 
 app = Flask(__name__)
 CORS(app)
 
-# Initialize Resend client with API key from environment
-# (no client object needed – Resend uses the global api_key)
+
 
 @app.route('/')
 def health():
@@ -21,7 +20,7 @@ def health():
 
 @app.post('/send-email')
 def send_email():
-    """Receive JSON payload from front‑end and forward it to Resend.
+    """Receive JSON payload from front‑end and send email via SMTP.
     Expected JSON fields: from, to, subject, html.
     """
     data = request.get_json()
@@ -31,8 +30,23 @@ def send_email():
     if isinstance(data.get("to"), str):
         data["to"] = [data["to"]]
     try:
-        response = resend.Emails.send(data)
-        return jsonify({"status": "sent", "id": response.id}), 200
+        # Build email message
+        msg = EmailMessage()
+        msg["Subject"] = data.get("subject", "")
+        msg["From"] = data.get("from")
+        msg["To"] = ", ".join(data["to"])
+        msg.set_content(data.get("html", ""), subtype="html")
+        # Send via SMTP
+        smtp_server = 'smtp.gmail.com'
+        smtp_port = 587
+        smtp_user = 'lauramikemiller@gmail.com'
+        smtp_pass = 'oexosfoomguniyls'
+        with smtplib.SMTP(smtp_server, smtp_port) as server:
+            server.starttls()
+            if smtp_user and smtp_pass:
+                server.login(smtp_user, smtp_pass)
+            server.send_message(msg)
+        return jsonify({"status": "sent"}), 200
     except Exception as e:
         app.logger.error(f"Resend send failed: {e}")
         return jsonify({"error": str(e)}), 500
